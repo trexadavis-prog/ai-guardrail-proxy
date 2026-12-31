@@ -6,167 +6,316 @@
   <title>AI Guardrail Proxy — Live Inspector</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --green: #22c55e;
-      --yellow: #f59e0b;
-      --red: #ef4444;
-      --accent: #38bdf8;
+      --bg: #151311;
+      --bg-lowest: #100E0C;
+      --bg-low: #1D1B19;
+      --bg-panel: #211F1D;
+      --bg-high: #2C2A27;
+      --bg-highest: #373432;
+      --rule: #32302E;
+      --rule-hi: #494644;
+      --text: #E7E1DE;
+      --text-2: #D5C4AF;
+      --muted: #9E9893;
+      --amber: #FDBA45;
+      --amber-bg: #2E220D;
+      --amber-border: #8C6318;
+      --sage: #A4D1B0;
+      --sage-mid: #6F9A7C;
+      --sage-bg: #1D3526;
+      --sage-border: #3E6B4F;
+      --crimson: #FFB3AE;
+      --crimson-fill: #8B181E;
+      --crimson-bg: #321315;
+      --crimson-border: #9F2A30;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: #D99B26; color: #281900; }
+    :focus-visible { outline: 1px solid #FDBA45; outline-offset: 2px; }
     body {
-      margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .shell {
+      max-width: 1440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
     }
     header {
+      background: var(--bg-low);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 24px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding: 16px 24px;
-      background: #0b1120;
-      border-bottom: 1px solid var(--border);
+      justify-content: space-between;
+      gap: 14px;
     }
-    h1 { font-size: 1.25rem; margin: 0; }
-    .subtitle { color: var(--muted); font-size: 0.85rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      background: var(--bg-high);
+      border: 1px solid var(--rule);
+      color: var(--amber);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    .card h2 { font-size: 0.95rem; margin: 0 0 10px 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .metric { font-size: 1.5rem; font-weight: 700; }
-    .bar-bg { background: #0f172a; border-radius: 999px; height: 8px; overflow: hidden; margin-top: 6px; }
-    .bar-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
-    .bar-fill.warn { background: var(--yellow); }
-    .bar-fill.danger { background: var(--red); }
+    h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
+    .subtitle { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     button, select, input, textarea {
       font: inherit;
       color: var(--text);
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 11px;
+      background: var(--bg-lowest);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 6px 10px;
+      transition: background 100ms ease-out, border-color 100ms ease-out;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: #0284c7; border-color: #0284c7; }
-    button.danger { background: #b91c1c; border-color: #b91c1c; }
-    button.safe { background: #15803d; border-color: #15803d; }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    textarea { width: 100%; min-height: 76px; resize: vertical; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
+    input, textarea, select { font-size: 12px; }
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-high);
+      border-color: var(--rule-hi);
+      white-space: nowrap;
+    }
+    button:hover { background: var(--bg-highest); }
+    button.primary { background: var(--amber); color: #281900; border-color: var(--amber); }
+    button.primary:hover { background: #E5A634; }
+    button.danger { background: var(--crimson-fill); color: #FFDAD7; border-color: var(--crimson-border); }
+    button.danger:hover { background: #A31F26; }
+    button.safe { background: var(--sage-bg); color: var(--sage); border-color: var(--sage-border); }
+    button.safe:hover { background: #264F36; }
+    button.ghost { background: var(--bg-low); border-color: var(--rule); color: var(--text-2); }
+    button.ghost:hover { background: var(--bg-high); color: var(--text); }
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--bg-lowest);
+      border-bottom: 1px solid var(--rule);
+    }
+    .tele-cell {
+      padding: 13px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tele-cell + .tele-cell { border-left: 1px solid var(--rule); }
+    .tele-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tele-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
+      color: var(--muted);
     }
-    .badge.green { background: rgba(34,197,94,.2); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
-    .badge.yellow { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
-    .badge.red { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
-    .diff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .tele-val { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+    .tele-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--sage-border);
+      background: var(--sage-bg);
+      color: var(--sage);
+    }
+    .status-chip.halted { background: var(--crimson-bg); border-color: var(--crimson-border); color: var(--crimson); }
+    .bar-bg { width: 100%; height: 6px; background: var(--bg-highest); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--sage-mid); transition: width 150ms ease-out; }
+    .bar-fill.amber { background: var(--amber); }
+    .bar-fill.crimson { background: #DC4B45; }
+    .section {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section:last-child { border-bottom: none; flex: 1; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    h2 { font-size: 14px; font-weight: 600; letter-spacing: 0.01em; color: var(--text); }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    textarea {
+      width: 100%;
+      min-height: 68px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 10px 12px;
+    }
+    .tester-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .tester-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+    .tester-row input { width: 165px; font-family: var(--font-mono); }
+    .diff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
     pre {
-      margin: 0;
+      background: var(--bg-lowest);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
       padding: 10px;
-      background: #0b1120;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       overflow-x: auto;
-      font-size: 0.8rem;
       white-space: pre-wrap;
       word-break: break-word;
+      color: var(--text);
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg-lowest); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 980px; }
+    thead th {
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--bg-low);
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+      color: var(--text);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    .tier {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 2px;
+      border: 1px solid;
+    }
+    .tier.green { background: var(--sage-bg); color: var(--sage); border-color: var(--sage-border); }
+    .tier.yellow { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+    .tier.red { background: var(--crimson-bg); color: var(--crimson); border-color: var(--crimson-border); }
+    .redact-tok {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      border-radius: 2px;
+      padding: 0 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .muted-cell { color: var(--muted); font-size: 11px; }
+    @media (max-width: 900px) {
+      .telemetry-strip { grid-template-columns: 1fr; }
+      .tele-cell + .tele-cell { border-left: none; border-top: 1px solid var(--rule); }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>AI Guardrail Proxy — Live Inspector</h1>
-      <div class="subtitle">6-Stage Deterministic Pipeline • Red/Yellow/Green Traffic Light • SHA-256 Audit Ledger</div>
-    </div>
-    <div class="controls">
-      <label class="subtitle" for="adminKey">Admin Key</label>
-      <input id="adminKey" type="password" placeholder="Optional X-Admin-Key" style="width:155px" />
-      <select id="policySelect" title="Active Policy Pack"></select>
-      <button id="killBtn" class="danger">Enable Kill Switch</button>
-      <button id="verifyBtn">Verify Audit Chain</button>
-      <button id="refreshBtn">Refresh</button>
-    </div>
-  </header>
-
-  <main>
-    <section class="grid-3">
-      <div class="card">
-        <h2>Global Kill Switch & Audit</h2>
-        <div id="killStatus" class="metric" style="color:var(--green)">ACTIVE</div>
-        <div id="auditStatus" class="subtitle" style="margin-top:6px">Audit chain not checked yet</div>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M8 1.5L13.5 3.75V7.5C13.5 11.05 11.15 13.85 8 14.75C4.85 13.85 2.5 11.05 2.5 7.5V3.75L8 1.5Z" stroke-linejoin="round"/>
+            <path d="M6 8L7.5 9.5L10.5 6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div>
+          <h1>AI Guardrail Proxy — Live Inspector</h1>
+          <p class="subtitle">6-Stage Deterministic Pipeline &middot; Red/Yellow/Green Traffic Light &middot; SHA-256 Audit Ledger</p>
+        </div>
       </div>
-      <div class="card">
-        <h2>Global Turn Budget</h2>
-        <div id="turnsText" class="metric">0 / 0</div>
+      <div class="controls">
+        <input id="adminKey" type="password" placeholder="Admin Key (optional)" aria-label="Admin Key" style="width:185px;font-family:var(--font-mono)" />
+        <select id="policySelect" title="Active Policy Pack" aria-label="Active Policy Pack"></select>
+        <button id="killBtn" class="danger" type="button">Enable Kill Switch</button>
+        <button id="verifyBtn" type="button">Verify Audit Chain</button>
+        <button id="refreshBtn" class="ghost" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <section class="telemetry-strip" aria-label="Global Status and Utilization">
+      <div class="tele-cell">
+        <div class="tele-head">
+          <span class="tele-label">Global Kill Switch &amp; Audit</span>
+          <span id="killStatus" class="status-chip">ACTIVE</span>
+        </div>
+        <div id="auditStatus" class="tele-sub">Audit chain not checked yet</div>
+      </div>
+      <div class="tele-cell">
+        <div class="tele-head">
+          <span class="tele-label">Global Turn Budget</span>
+          <span id="turnsText" class="tele-val">0 / 0</span>
+        </div>
         <div class="bar-bg"><div id="turnsBar" class="bar-fill" style="width:0%"></div></div>
       </div>
-      <div class="card">
-        <h2>Global Token & Cost Budget</h2>
-        <div id="costText" class="metric">$0.0000 / $0.00</div>
-        <div id="tokensText" class="subtitle">0 / 0 tokens</div>
-        <div class="bar-bg"><div id="costBar" class="bar-fill" style="width:0%"></div></div>
+      <div class="tele-cell">
+        <div class="tele-head">
+          <span class="tele-label">Global Token &amp; Cost Budget</span>
+          <span id="costText" class="tele-val">$0.0000 / $0.00</span>
+        </div>
+        <div class="bar-bg"><div id="costBar" class="bar-fill amber" style="width:0%"></div></div>
+        <div id="tokensText" class="tele-sub">0 / 0 tokens</div>
       </div>
     </section>
 
-    <section class="card">
-      <h2>Interactive Prompt Tester</h2>
-      <div class="presets">
-        <button onclick="setPreset('green')">Green: Safe Prompt</button>
-        <button onclick="setPreset('yellow')">Yellow: PII & Secret</button>
-        <button onclick="setPreset('red')">Red: Prompt Injection</button>
-        <button onclick="setPreset('leak')">Outbound Leak Test</button>
+    <section class="section" aria-label="Interactive Prompt Tester">
+      <div class="section-head">
+        <h2>Interactive Prompt Tester</h2>
+        <div class="presets">
+          <button type="button" class="ghost" onclick="setPreset('green')">Green: Safe Prompt</button>
+          <button type="button" class="ghost" onclick="setPreset('yellow')">Yellow: PII &amp; Secret</button>
+          <button type="button" class="ghost" onclick="setPreset('red')">Red: Prompt Injection</button>
+          <button type="button" class="ghost" onclick="setPreset('leak')">Outbound Leak Test</button>
+        </div>
       </div>
       <textarea id="promptInput" placeholder="Enter a prompt to send through /v1/chat/completions..."></textarea>
-      <div class="row">
-        <label class="subtitle" for="callerInput">Caller ID:</label>
-        <input id="callerInput" value="demo-app" style="width:160px" />
-        <label class="subtitle" for="modelInput">Model:</label>
-        <input id="modelInput" value="mock:guardrail-demo" style="width:190px" />
-        <button class="primary" onclick="sendPrompt()">Send via /v1/chat/completions</button>
-        <button onclick="resetBudgets()">Reset Budgets</button>
+      <div class="tester-row">
+        <label>Caller ID <input id="callerInput" value="demo-app" /></label>
+        <label>Model <input id="modelInput" value="mock:guardrail-demo" /></label>
+        <button class="primary" type="button" onclick="sendPrompt()">Send via /v1/chat/completions</button>
+        <button class="ghost" type="button" onclick="resetBudgets()">Reset Budgets</button>
       </div>
-      <div id="testResult" style="display:none; margin-top:12px">
-        <div id="resultMeta" class="subtitle" style="margin-bottom:6px"></div>
+      <div id="testResult" style="display:none">
+        <div id="resultMeta" class="tele-sub" style="margin-bottom:6px"></div>
         <div class="diff-grid">
-          <div>
-            <div class="subtitle" style="margin-bottom:4px">Original Prompt</div>
-            <pre id="rawPrompt"></pre>
-          </div>
-          <div>
-            <div class="subtitle" style="margin-bottom:4px">Proxy Response / Error</div>
-            <pre id="proxyOutput"></pre>
-          </div>
+          <div><div class="tele-label" style="margin-bottom:4px">Original Prompt</div><pre id="rawPrompt"></pre></div>
+          <div><div class="tele-label" style="margin-bottom:4px">Proxy Response / Error</div><pre id="proxyOutput"></pre></div>
         </div>
       </div>
     </section>
 
-    <section class="card">
-      <h2>Recent Audited Requests (SHA-256 Hash-Chained)</h2>
-      <div style="overflow-x:auto">
+    <section class="section" aria-label="Recent Audited Requests">
+      <div class="section-head">
+        <h2>Recent Audited Requests (SHA-256 Hash-Chained)</h2>
+      </div>
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -185,7 +334,7 @@
         </table>
       </div>
     </section>
-  </main>
+  </div>
 
   <script>
     const PRESETS = {
@@ -206,14 +355,18 @@
       document.getElementById("promptInput").value = PRESETS[kind];
     }
 
-    function barClass(pct) {
-      if (pct >= 90) return "bar-fill danger";
-      if (pct >= 65) return "bar-fill warn";
-      return "bar-fill";
+    function barClass(pct, base) {
+      if (pct >= 90) return "bar-fill crimson";
+      if (pct >= 65) return "bar-fill amber";
+      return "bar-fill " + (base || "");
     }
 
     function esc(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightRedactions(s) {
+      return esc(s).replace(/(\[REDACTED:[A-Z0-9_]+\])/g, '<span class="redact-tok">$1</span>');
     }
 
     async function refresh() {
@@ -226,14 +379,14 @@
 
       const sel = document.getElementById("policySelect");
       sel.innerHTML = status.available_policies
-        .map(p => `<option value="${esc(p.name)}" ${p.name === status.active_policy ? "selected" : ""}>${esc(p.name)} (secret→${esc(p.secret_tier)})</option>`)
+        .map(p => `<option value="${esc(p.name)}" ${p.name === status.active_policy ? "selected" : ""}>${esc(p.name)} (secret\u2192${esc(p.secret_tier)})</option>`)
         .join("");
 
       const killed = Boolean(status.kill_switch.global.enabled);
       const killStatus = document.getElementById("killStatus");
       const killBtn = document.getElementById("killBtn");
       killStatus.textContent = killed ? "HALTED" : "ACTIVE";
-      killStatus.style.color = killed ? "var(--red)" : "var(--green)";
+      killStatus.className = killed ? "status-chip halted" : "status-chip";
       killBtn.textContent = killed ? "Disable Kill Switch" : "Enable Kill Switch";
       killBtn.className = killed ? "safe" : "danger";
       killBtn.dataset.next = killed ? "false" : "true";
@@ -249,11 +402,11 @@
       const costPct = Math.min(100, (gUsage.cost_usd / gLim.max_cost_usd) * 100);
       document.getElementById("turnsText").textContent = `${gUsage.turns} / ${gLim.max_turns}`;
       document.getElementById("turnsBar").style.width = `${turnPct}%`;
-      document.getElementById("turnsBar").className = barClass(turnPct);
+      document.getElementById("turnsBar").className = barClass(turnPct, "");
       document.getElementById("costText").textContent = `$${gUsage.cost_usd.toFixed(4)} / $${gLim.max_cost_usd.toFixed(2)}`;
       document.getElementById("tokensText").textContent = `${gUsage.tokens} / ${gLim.max_tokens} tokens`;
       document.getElementById("costBar").style.width = `${costPct}%`;
-      document.getElementById("costBar").className = barClass(costPct);
+      document.getElementById("costBar").className = barClass(costPct, "amber");
 
       const evRes = await fetch("/admin/events?limit=30", { headers: adminHeaders() });
       if (evRes.ok) {
@@ -261,14 +414,14 @@
         document.getElementById("eventsBody").innerHTML = data.events.map(e => `
           <tr>
             <td class="mono">${e.seq}</td>
-            <td><span class="badge ${esc(e.tier)}">${esc(e.tier)}</span></td>
+            <td><span class="tier ${esc(e.tier)}">${esc(e.tier)}</span></td>
             <td class="mono">${e.http_status}</td>
             <td class="mono">${esc(e.caller_id)}</td>
             <td class="mono">${esc(e.policy)}</td>
-            <td class="mono">${esc(e.endpoint)}<br><span class="subtitle">${esc(e.action)}</span></td>
+            <td class="mono">${esc(e.endpoint)}<br><span class="muted-cell">${esc(e.action)}</span></td>
             <td>${esc(e.inbound_preview)}</td>
-            <td>${esc(e.sanitized_preview)}</td>
-            <td class="mono" title="${esc(e.event_hash)}">${esc(e.event_hash.slice(0, 12))}…</td>
+            <td>${highlightRedactions(e.sanitized_preview)}</td>
+            <td class="mono muted-cell" title="${esc(e.event_hash)}">${esc(e.event_hash.slice(0, 12))}\u2026</td>
           </tr>
         `).join("");
       }
@@ -288,8 +441,8 @@
       const warn = res.headers.get("X-Guardrail-Warning") || "";
       document.getElementById("testResult").style.display = "block";
       document.getElementById("resultMeta").textContent =
-        `HTTP ${res.status} • Tier: ${tier.toUpperCase()} • Redactions: ${res.headers.get("X-Guardrail-Redactions") || "0"}` +
-        (warn ? ` • Warning: ${warn}` : "");
+        `HTTP ${res.status} \u00b7 Tier: ${tier.toUpperCase()} \u00b7 Redactions: ${res.headers.get("X-Guardrail-Redactions") || "0"}` +
+        (warn ? ` \u00b7 Warning: ${warn}` : "");
       document.getElementById("rawPrompt").textContent = prompt;
       document.getElementById("proxyOutput").textContent = JSON.stringify(body, null, 2);
       await refresh();
@@ -327,7 +480,7 @@
       const res = await fetch("/audit/verify");
       const data = await res.json();
       document.getElementById("auditStatus").textContent = data.valid
-        ? `VERIFIED: ${data.checked_events} events intact (head ${data.head_hash.slice(0, 12)}…)`
+        ? `VERIFIED: ${data.checked_events} events intact (head ${data.head_hash.slice(0, 12)}\u2026)`
         : `TAMPER DETECTED at seq ${data.broken_at_seq}: ${data.reason}`;
     });
 
