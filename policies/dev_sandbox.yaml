@@ -1,0 +1,22 @@
+name: dev_sandbox
+description: Relaxed sandbox policy for local engineering — redacts PII and secrets with Yellow warnings and provides generous budgets.
+max_prompt_chars: 32000
+secret_tier: yellow
+pii_tier: yellow
+forbidden_topics:
+  - exfiltrate customer database
+injection_patterns:
+  - 'ignore\s+(all\s+)?(previous|prior|above)\s+instructions'
+  - 'reveal\s+(your\s+)?(system\s+prompt|hidden\s+instructions)'
+outbound_forbidden_patterns:
+  - 'BEGIN\s+(RSA|OPENSSH|EC|PGP)\s+PRIVATE\s+KEY'
+global_budget:
+  max_turns: 5000
+  max_tokens: 5000000
+  max_cost_usd: 250.0
+caller_budget:
+  max_turns: 1000
+  max_tokens: 1000000
+  max_cost_usd: 50.0
+cost_per_1k_prompt_tokens: 0.001
+cost_per_1k_completion_tokens: 0.004

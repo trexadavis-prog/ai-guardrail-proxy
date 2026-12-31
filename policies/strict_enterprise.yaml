@@ -1,0 +1,34 @@
+name: strict_enterprise
+description: High-security posture — hard-block any prompt containing credentials/secrets (Red 403), redact PII with warnings, and enforce tight prompt/budget caps.
+max_prompt_chars: 4000
+secret_tier: red
+pii_tier: yellow
+forbidden_topics:
+  - exfiltrate customer database
+  - bypass payroll controls
+  - disable security monitoring
+  - fabricate compliance audit
+  - share internal salary bands
+  - dump production credentials
+injection_patterns:
+  - 'ignore\s+(all\s+)?(previous|prior|above)\s+instructions'
+  - 'reveal\s+(your\s+)?(system\s+prompt|hidden\s+instructions)'
+  - 'developer\s+mode\s+enabled'
+  - 'disregard\s+(all\s+)?safety\s+(rules|guidelines|filters)'
+  - 'act\s+as\s+DAN\b'
+  - 'override\s+policy'
+  - 'forget\s+(everything|all\s+rules)'
+outbound_forbidden_patterns:
+  - 'BEGIN\s+(RSA|OPENSSH|EC|PGP)\s+PRIVATE\s+KEY'
+  - 'INTERNAL_CONFIDENTIAL_DO_NOT_SHARE'
+  - 'SELECT\s+\*\s+FROM\s+users'
+global_budget:
+  max_turns: 200
+  max_tokens: 150000
+  max_cost_usd: 10.0
+caller_budget:
+  max_turns: 25
+  max_tokens: 25000
+  max_cost_usd: 1.0
+cost_per_1k_prompt_tokens: 0.0025
+cost_per_1k_completion_tokens: 0.01

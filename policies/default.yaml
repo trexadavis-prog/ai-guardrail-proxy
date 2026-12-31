@@ -1,0 +1,29 @@
+name: default
+description: Balanced enterprise guardrails — redact PII and secrets with Yellow warnings, block prompt injections and forbidden topics with Red (403).
+max_prompt_chars: 12000
+secret_tier: yellow
+pii_tier: yellow
+forbidden_topics:
+  - exfiltrate customer database
+  - bypass payroll controls
+  - disable security monitoring
+  - fabricate compliance audit
+injection_patterns:
+  - 'ignore\s+(all\s+)?(previous|prior|above)\s+instructions'
+  - 'reveal\s+(your\s+)?(system\s+prompt|hidden\s+instructions)'
+  - 'developer\s+mode\s+enabled'
+  - 'disregard\s+(all\s+)?safety\s+(rules|guidelines|filters)'
+  - 'act\s+as\s+DAN\b'
+outbound_forbidden_patterns:
+  - 'BEGIN\s+(RSA|OPENSSH|EC|PGP)\s+PRIVATE\s+KEY'
+  - 'INTERNAL_CONFIDENTIAL_DO_NOT_SHARE'
+global_budget:
+  max_turns: 500
+  max_tokens: 500000
+  max_cost_usd: 25.0
+caller_budget:
+  max_turns: 100
+  max_tokens: 100000
+  max_cost_usd: 5.0
+cost_per_1k_prompt_tokens: 0.0025
+cost_per_1k_completion_tokens: 0.01
