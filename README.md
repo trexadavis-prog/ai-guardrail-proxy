@@ -4,6 +4,8 @@ Drop-in **OpenAI-compatible AI guardrail proxy** with a deterministic **6-stage 
 
 Zero API keys are required to run or test it locally (`mock` adapter is the offline default).
 
+![AI Guardrail Proxy live inspector screenshot](docs/screenshot.png)
+
 ---
 
 ## Architecture Overview
